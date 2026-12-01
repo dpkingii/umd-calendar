@@ -151,9 +151,6 @@ export default function Home() {
             <a href="#faq" className={cn(NAV_LINK, "hidden sm:inline")}>
               FAQ
             </a>
-            <a href={GITHUB} className={cn(NAV_LINK, "hidden sm:inline")}>
-              GitHub
-            </a>
           </nav>
         </div>
       </header>
