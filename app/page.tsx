@@ -142,13 +142,16 @@ export default function Home() {
             UMD Calendar Feed
           </Link>
           <nav className="flex items-center gap-6 text-sm text-muted-foreground">
+            <a href="#schedule" className={NAV_LINK}>
+              Schedule
+            </a>
             <a href="#how" className={cn(NAV_LINK, "hidden sm:inline")}>
               How it works
             </a>
             <a href="#faq" className={cn(NAV_LINK, "hidden sm:inline")}>
               FAQ
             </a>
-            <a href={GITHUB} className={NAV_LINK}>
+            <a href={GITHUB} className={cn(NAV_LINK, "hidden sm:inline")}>
               GitHub
             </a>
           </nav>
@@ -202,7 +205,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className={cn(WIDTH, "grid gap-8 py-16 md:grid-cols-[1fr_2fr] md:gap-16")}>
+        <section id="schedule" className={cn(WIDTH, "scroll-mt-8 grid gap-8 py-16 md:grid-cols-[1fr_2fr] md:gap-16")}>
           <div className="space-y-4 md:sticky md:top-8 md:self-start">
             <h2 className="text-2xl font-bold tracking-tight">Upcoming dates</h2>
             <p className="text-muted-foreground">
