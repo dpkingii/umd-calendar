@@ -51,6 +51,16 @@ npm run lint && npm run build
 
 The parser is tested against a saved copy of the page (`tests/catalog_fixture.html`).
 
+### Load test
+
+With [k6](https://k6.io) installed:
+
+```
+loadtest/run.sh    # about 6 minutes, results in loadtest/results/
+```
+
+It starts the API on port 8001 with the saved catalog page and no database, so it never touches UMD's site or the subscriber counts. It measures this code on your machine, not the deployed site; don't load test the live site ([Vercel's policy](https://vercel.com/kb/guide/what-s-vercel-s-policy-regarding-load-testing-deployments)).
+
 ## Backlog
 
 - **Email reminders (opt-in):** signup form reusing the chosen settings, double opt-in confirmation, Supabase/Postgres subscriber table, daily Vercel Cron job that sends on each subscriber's lead-time days via Resend, one-click unsubscribe. Build locally with emails logged to the console first. Open question: lead-time days only, or also a weekly digest.
