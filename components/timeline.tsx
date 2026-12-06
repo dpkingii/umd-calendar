@@ -8,6 +8,7 @@ import {
   hourLabel,
   plural,
   reminders,
+  timeLabel,
   type CalEvent,
   type Category,
   type Settings,
@@ -19,6 +20,7 @@ export const DOT: Record<Category, string> = {
   finals: "bg-gold ring-1 ring-amber-500/50 ring-inset",
   classes: "bg-foreground",
   other: "bg-stone-400",
+  game: "bg-background ring-1 ring-foreground ring-inset",
 };
 
 const month = (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -27,7 +29,8 @@ const weekday = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short" })
 function Row({ e, settings, now }: { e: CalEvent; settings: Settings; now: Date }) {
   const alerts = reminders(e, settings, now);
   const multi = e.s.getTime() !== e.e.getTime();
-  const ongoing = daysUntil(e, now) <= 0;
+  const game = e.category === "game";
+  const ongoing = !game && daysUntil(e, now) <= 0;
   return (
     <article className="grid grid-cols-[3.5rem_1fr] items-center gap-4 py-3">
       <div className="text-center leading-tight">
@@ -41,6 +44,12 @@ function Row({ e, settings, now }: { e: CalEvent; settings: Settings; now: Date 
         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
           <span className={cn("size-2", DOT[e.category])} aria-hidden />
           {CAT_NAME[e.category]}
+          {game && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{e.at ? timeLabel(e.at) : "Time TBA"}</span>
+            </>
+          )}
           {ongoing && (
             <>
               <span aria-hidden>·</span>
@@ -65,7 +74,9 @@ function Row({ e, settings, now }: { e: CalEvent; settings: Settings; now: Date 
                   <BellIcon className="size-3.5" strokeWidth={1.5} aria-hidden />
                   {plural(alerts.length, "reminder")}
                 </TooltipTrigger>
-                <TooltipContent>{alerts.map((a) => `${fmtDay(a)}, ${hourLabel(a.getHours())}`).join(" and ")}</TooltipContent>
+                <TooltipContent>
+                  {alerts.map((a) => `${fmtDay(a)}, ${e.at ? timeLabel(a) : hourLabel(a.getHours())}`).join(" and ")}
+                </TooltipContent>
               </Tooltip>
             </>
           )}
@@ -91,7 +102,7 @@ export function Timeline({ events, settings, now }: { events: CalEvent[]; settin
           </h3>
           <div className="divide-y divide-border">
             {rows.map((e) => (
-              <Row key={`${e.term}-${e.title}-${e.start}`} e={e} settings={settings} now={now} />
+              <Row key={e.uid ?? `${e.term}-${e.title}-${e.start}`} e={e} settings={settings} now={now} />
             ))}
           </div>
         </section>

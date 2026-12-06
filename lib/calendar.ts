@@ -1,4 +1,4 @@
-export type Category = "break" | "finals" | "classes" | "other";
+export type Category = "break" | "finals" | "classes" | "other" | "game";
 
 export type ApiEvent = {
   title: string;
@@ -8,13 +8,34 @@ export type ApiEvent = {
   category: Category;
 };
 
-export type CalEvent = ApiEvent & { s: Date; e: Date; termKey: string };
+export type ApiGame = {
+  uid: string;
+  sport: string;
+  title: string;
+  start: string;
+  end: string;
+  home: boolean;
+  location: string;
+  links: string[];
+};
+
+export type CalEvent = ApiEvent & {
+  s: Date;
+  e: Date;
+  termKey: string;
+  uid?: string;
+  sport?: string;
+  home?: boolean;
+  at?: Date;
+};
 
 export type Settings = {
   alerts: number[];
   hour: number;
   cats: Category[];
   terms: string[];
+  sports: string[];
+  away: boolean;
 };
 
 export const CATS: [Category, string][] = [
@@ -29,6 +50,16 @@ export const TERMS: [string, string][] = [
   ["spring", "Spring"],
   ["summer", "Summer"],
 ];
+export const SPORTS: [string, string][] = [
+  ["football", "Football"],
+  ["mbb", "Men's basketball"],
+  ["wbb", "Women's basketball"],
+  ["mlax", "Men's lacrosse"],
+  ["wlax", "Women's lacrosse"],
+  ["msoc", "Men's soccer"],
+  ["wsoc", "Women's soccer"],
+  ["vb", "Volleyball"],
+];
 export const LEADS: [number, string][] = [
   [14, "2 weeks"],
   [7, "1 week"],
@@ -37,13 +68,15 @@ export const LEADS: [number, string][] = [
   [0, "Day of"],
 ];
 
-export const CAT_NAME = Object.fromEntries(CATS) as Record<Category, string>;
+export const CAT_NAME = { ...Object.fromEntries(CATS), game: "Game" } as Record<Category, string>;
 
 export const DEFAULTS: Settings = {
   alerts: [],
   hour: 9,
   cats: ["break", "finals", "classes"],
   terms: ["fall", "spring"],
+  sports: [],
+  away: false,
 };
 
 const DAY_MS = 86400000;
@@ -61,6 +94,8 @@ export function parseSettings(search: string): Settings {
     hour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : DEFAULTS.hour,
     cats: keep(list("cats"), CATS.map(([c]) => c), DEFAULTS.cats),
     terms: keep(list("terms"), TERMS.map(([t]) => t), DEFAULTS.terms),
+    sports: keep(list("sports"), SPORTS.map(([k]) => k), []),
+    away: q.get("away") === "1",
   };
 }
 
@@ -70,6 +105,8 @@ export function toParams(s: Settings): URLSearchParams {
     hour: String(s.hour),
     cats: s.cats.join(","),
     terms: s.terms.join(","),
+    sports: s.sports.join(","),
+    away: s.away ? "1" : "0",
   });
 }
 
@@ -118,25 +155,66 @@ export function toEvents(data: ApiEvent[]): CalEvent[] {
   }));
 }
 
+const dayOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+export function toGames(data: ApiGame[]): CalEvent[] {
+  return data.map((g) => {
+    const timed = g.start.includes("T");
+    const at = timed ? new Date(g.start) : undefined;
+    const s = at ? dayOf(at) : parseDay(g.start);
+    let e = s;
+    if (!timed) {
+      e = parseDay(g.end);
+      e.setDate(e.getDate() - 1);
+      if (e < s) e = s;
+    }
+    return {
+      uid: g.uid,
+      sport: g.sport,
+      home: g.home,
+      title: g.title,
+      start: g.start,
+      end: g.end,
+      category: "game",
+      term: "",
+      termKey: "",
+      s,
+      e,
+      at,
+    };
+  });
+}
+
 export function upcoming(events: CalEvent[], s: Settings, now: Date): CalEvent[] {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = dayOf(now);
   return events
-    .filter((e) => s.cats.includes(e.category) && s.terms.includes(e.termKey) && e.e >= today)
-    .sort((a, b) => a.s.getTime() - b.s.getTime());
+    .filter(
+      (e) =>
+        e.e >= today &&
+        (e.category === "game"
+          ? s.sports.includes(e.sport!) && (e.home || s.away)
+          : s.cats.includes(e.category) && s.terms.includes(e.termKey)),
+    )
+    .sort((a, b) => (a.at ?? a.s).getTime() - (b.at ?? b.s).getTime());
 }
 
 export function reminders(e: CalEvent, s: Settings, now: Date): Date[] {
   return s.alerts
-    .map((d) => new Date(e.s.getFullYear(), e.s.getMonth(), e.s.getDate() - d, s.hour))
+    .map((d) =>
+      e.at
+        ? new Date(e.at.getTime() - (d === 0 ? 2 * 3600000 : d * DAY_MS))
+        : new Date(e.s.getFullYear(), e.s.getMonth(), e.s.getDate() - d, s.hour),
+    )
     .filter((r) => r > now)
     .sort((a, b) => a.getTime() - b.getTime());
 }
 
 export function daysUntil(e: CalEvent, now: Date): number {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((e.s.getTime() - today.getTime()) / DAY_MS);
+  return Math.round((e.s.getTime() - dayOf(now).getTime()) / DAY_MS);
 }
 
 export const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+
+export const timeLabel = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export const fmtDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });

@@ -13,6 +13,9 @@ The API scrapes the [UMD Academic Catalog semester calendar](https://academiccat
 
 - `/api/feed.ics` an RFC 5545 feed built from query params
 - `/api/events.json` the parsed events
+- `/api/games.json` the games from the [Maryland Athletics](https://umterps.com) calendars (cached for a day)
+
+Each sport's Athletics file covers the current season only. If games can't be loaded, a feed with `sports` returns 503 so calendar apps keep their last copy.
 
 ## Feed parameters
 
@@ -22,6 +25,8 @@ The API scrapes the [UMD Academic Catalog semester calendar](https://academiccat
 | `hour` | `9` | hour of day (0-23) the reminder fires |
 | `cats` | all | `break,finals,classes,other` |
 | `terms` | all | `fall,winter,spring,summer` |
+| `sports` | none | games to include: `football,mbb,wbb,mlax,wlax,msoc,wsoc,vb` |
+| `away` | `0` | `1` also includes away and neutral-site games, otherwise only games on campus |
 | `sub` | none | random per-browser ID the site adds, used only to count active subscribers |
 
 Example: `/api/feed.ics?alerts=14,3,0&hour=8&cats=break,finals`
@@ -46,10 +51,21 @@ Tests and checks:
 
 ```
 .venv/bin/python -m pytest   # parser, ICS, and API
+npm test                     # date math in lib/calendar.ts
 npm run lint && npm run build
 ```
 
 The parser is tested against a saved copy of the page (`tests/catalog_fixture.html`).
+
+### Load test
+
+With [k6](https://k6.io) installed:
+
+```
+loadtest/run.sh    # about 6 minutes, results in loadtest/results/
+```
+
+It starts the API on port 8001 with the saved catalog page and no database, so it never touches UMD's site or the subscriber counts. It measures this code on your machine, not the deployed site; don't load test the live site ([Vercel's policy](https://vercel.com/kb/guide/what-s-vercel-s-policy-regarding-load-testing-deployments)).
 
 ## Backlog
 
