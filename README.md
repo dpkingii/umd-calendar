@@ -51,6 +51,7 @@ Tests and checks:
 
 ```
 .venv/bin/python -m pytest   # parser, ICS, and API
+npm test                     # date math in lib/calendar.ts
 npm run lint && npm run build
 ```
 
