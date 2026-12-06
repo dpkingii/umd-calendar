@@ -21,7 +21,7 @@ def test_parse_games_titles_and_sides():
         "Men's Basketball vs Northwestern - Black Out / Senior Night",
         "Men's Basketball vs Big Ten Tournament",
     ]
-    assert [g.home for g in games] == [True, False, True, True]
+    assert [g.home for g in games] == [True, False, True, False]  # the tournament is "vs" but off campus
     assert {g.sport for g in games} == {"mbb"}
 
 
@@ -52,6 +52,21 @@ def test_parse_date_only_game():
 def test_game_json_round_trip():
     for g in parse_games(ICS, "mbb"):
         assert game_from_json(json.loads(json.dumps(jsonable_encoder(g)))) == g
+
+
+def test_home_needs_campus_venue():
+    def home(title, location):
+        ics = (
+            "BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:x\nDTSTART:20270101T170000Z\nDTEND:20270101T190000Z\n"
+            f"LOCATION:{location}\nSUMMARY:{title}\nEND:VEVENT\nEND:VCALENDAR\n"
+        )
+        return parse_games(ics, "football")[0].home
+
+    assert home("Maryland Football vs Wisconsin", "SECU Stadium, SECU Stadium")
+    assert home("Maryland Volleyball vs USC", "College Park\\, MD\\, XFINITY Center")
+    assert not home("Maryland Women's Basketball vs Duke", "Brooklyn\\, NY\\, Barclays Center")
+    assert not home("Maryland Football at Purdue", "College Park\\, MD")
+    assert not home("Maryland Football vs Navy", "")
 
 
 def test_fetch_games_skips_failed_sport(monkeypatch):

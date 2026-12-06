@@ -204,7 +204,6 @@ def test_feed_home_games_by_default(client):
     assert [str(e.get("summary")) for e in games_in(resp)] == [
         "Terps: Men's Basketball vs West Virginia (Exh.)",
         "Terps: Men's Basketball vs Northwestern - Black Out / Senior Night",
-        "Terps: Men's Basketball vs Big Ten Tournament",
     ]
 
 
@@ -235,7 +234,7 @@ def test_feed_game_uses_athletics_uid(client):
 
 
 def test_feed_date_only_game_reminder(client):
-    g = games_in(client.get("/api/feed.ics", params={"sports": "mbb", "alerts": "1", "hour": 8}))[-1]
+    g = games_in(client.get("/api/feed.ics", params={"sports": "mbb", "away": 1, "alerts": "1", "hour": 8}))[-1]
     assert (g.get("dtstart").dt, g.get("dtend").dt) == (date(2027, 3, 3), date(2027, 3, 7))
     assert triggers(g) == [timedelta(days=-1, hours=8)]
 
@@ -260,7 +259,7 @@ def test_feed_reads_cached_games_json_on_vercel(client, monkeypatch):
         app_module.requests, "get",
         lambda url, **kw: FakeResponse(rows if url.endswith("games.json") else events),
     )
-    assert len(games_in(client.get("/api/feed.ics", params={"sports": "mbb"}))) == 3
+    assert len(games_in(client.get("/api/feed.ics", params={"sports": "mbb"}))) == 2
 
 
 def test_feed_without_games_when_games_json_malformed(client, monkeypatch):

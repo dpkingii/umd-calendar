@@ -120,7 +120,7 @@ export function Customize({ settings, onChange }: { settings: Settings; onChange
       </Group>
       <Group
         title="Games"
-        info="Game times come from the Maryland Athletics schedule. Home games only unless you include away games."
+        info="Game times come from the Maryland Athletics schedule. Only games on campus are included unless you include away games, which also adds neutral-site games."
       >
         <Chips options={SPORTS} value={settings.sports} onChange={(sports) => onChange({ ...settings, sports })} />
         <Chips

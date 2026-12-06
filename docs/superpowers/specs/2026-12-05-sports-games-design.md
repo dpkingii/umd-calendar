@@ -41,7 +41,7 @@ Checked on Dec 5, 2026:
 - Events have `DTSTART`/`DTEND` in UTC, a `LOCATION`, a stable `UID` (such as `vcal_22521-admin.umterps.com`) and a `DESCRIPTION` with ticket, radio and streaming links.
 - Games without a set time are date-only (`DTSTART;VALUE=DATE`). For example, 8 of 34 women's basketball games.
 - Titles look like `Maryland Men's Basketball vs Northwestern - Black Out / Senior Night`. Finished games get a result prefix such as `[W] `, and their description has the score.
-- `vs` means home or neutral site, and `at` means away. Football's home `LOCATION` is `SECU Stadium` with no city, so home and away come from the title, not the location.
+- `vs` means home or neutral site, and `at` means away. On Dec 6, 2026, 17 of the 111 "vs" games were off campus (Paris, Brooklyn, Las Vegas, Columbus, Baltimore). Football's home `LOCATION` is `SECU Stadium` with no city.
 - Each sport's file covers the current season only. Football's file ends Nov 28, 2026, so it has no upcoming games until next season's schedule is posted.
 
 ## Sports offered (my call)
@@ -66,7 +66,7 @@ These are the sports students most often attend. Others (baseball 1, field hocke
 - **New `athletics.py`:** `fetch_games(sports)` downloads each sport's file and parses it with `icalendar`, which is already a dependency. It returns `Game(uid, sport, title, start, end, home, location, links)`:
   - `start` and `end` are UTC datetimes, or dates for games without a time.
   - `title` drops the result prefix and the leading "Maryland", for example `Men's Basketball vs Northwestern - Black Out / Senior Night`.
-  - `home` is true when the title has ` vs `. Neutral-site games also use "vs", so they count as home. That's acceptable for v1.
+  - `home` is true when the title has ` vs ` **and** the location contains `College Park` or `SECU Stadium`. Neutral-site games count as away, so they appear only with "Include away games". A "vs" game with no location counts as away.
   - `links` keeps only the ticket and streaming lines from the description, not the score.
 - **New `/api/games.json`:** all offered sports, cached at the CDN for 24 hours like `events.json`. Each sport is fetched separately. If one fails, the others are still returned and the failure is logged. If all fail, return 502, and the feed leaves games out.
 - **`/api/feed.ics` gets two parameters:**

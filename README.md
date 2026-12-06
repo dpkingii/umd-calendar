@@ -26,7 +26,7 @@ Each sport's Athletics file covers the current season only.
 | `cats` | all | `break,finals,classes,other` |
 | `terms` | all | `fall,winter,spring,summer` |
 | `sports` | none | games to include: `football,mbb,wbb,mlax,wlax,msoc,wsoc,vb` |
-| `away` | `0` | `1` also includes away games, otherwise home games only |
+| `away` | `0` | `1` also includes away and neutral-site games, otherwise only games on campus |
 | `sub` | none | random per-browser ID the site adds, used only to count active subscribers |
 
 Example: `/api/feed.ics?alerts=14,3,0&hour=8&cats=break,finals`

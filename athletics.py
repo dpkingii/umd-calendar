@@ -17,6 +17,9 @@ LINK_PREFIXES = ("Tickets:", "Streaming Video:", "Streaming Audio:")
 
 HEADERS = {"User-Agent": "umd-calendar/1.0"}
 
+# Athletics labels neutral-site games "vs" too (tournaments, Barclays Center, Paris), so the venue decides.
+CAMPUS = ("College Park", "SECU Stadium")
+
 
 @dataclass(frozen=True)
 class Game:
@@ -40,6 +43,7 @@ def parse_games(ics: str | bytes, sport: str) -> list[Game]:
             for line in description.splitlines()
             if line.strip().startswith(LINK_PREFIXES)
         )
+        location = str(event.get("LOCATION", ""))
         games.append(
             Game(
                 uid=str(event["UID"]),
@@ -47,8 +51,8 @@ def parse_games(ics: str | bytes, sport: str) -> list[Game]:
                 title=title,
                 start=event["DTSTART"].dt,
                 end=event["DTEND"].dt,
-                home=" vs " in title,
-                location=str(event.get("LOCATION", "")),
+                home=" vs " in title and any(place in location for place in CAMPUS),
+                location=location,
                 links=links,
             )
         )
