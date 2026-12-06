@@ -186,12 +186,14 @@ export function toGames(data: ApiGame[]): CalEvent[] {
 }
 
 export function upcoming(events: CalEvent[], s: Settings, now: Date): CalEvent[] {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = dayOf(now);
   return events
-    .filter((e) =>
-      e.category === "game"
-        ? s.sports.includes(e.sport!) && (e.home || s.away) && e.e >= today
-        : s.cats.includes(e.category) && s.terms.includes(e.termKey) && e.e >= today,
+    .filter(
+      (e) =>
+        e.e >= today &&
+        (e.category === "game"
+          ? s.sports.includes(e.sport!) && (e.home || s.away)
+          : s.cats.includes(e.category) && s.terms.includes(e.termKey)),
     )
     .sort((a, b) => (a.at ?? a.s).getTime() - (b.at ?? b.s).getTime());
 }
@@ -208,10 +210,11 @@ export function reminders(e: CalEvent, s: Settings, now: Date): Date[] {
 }
 
 export function daysUntil(e: CalEvent, now: Date): number {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((e.s.getTime() - today.getTime()) / DAY_MS);
+  return Math.round((e.s.getTime() - dayOf(now).getTime()) / DAY_MS);
 }
 
 export const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
+
+export const timeLabel = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 export const fmtDay = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });

@@ -8,6 +8,7 @@ import {
   hourLabel,
   plural,
   reminders,
+  timeLabel,
   type CalEvent,
   type Category,
   type Settings,
@@ -46,7 +47,7 @@ function Row({ e, settings, now }: { e: CalEvent; settings: Settings; now: Date 
           {game && (
             <>
               <span aria-hidden>·</span>
-              <span>{e.at ? e.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "Time TBA"}</span>
+              <span>{e.at ? timeLabel(e.at) : "Time TBA"}</span>
             </>
           )}
           {ongoing && (
@@ -74,12 +75,7 @@ function Row({ e, settings, now }: { e: CalEvent; settings: Settings; now: Date 
                   {plural(alerts.length, "reminder")}
                 </TooltipTrigger>
                 <TooltipContent>
-                  {alerts
-                    .map(
-                      (a) =>
-                        `${fmtDay(a)}, ${e.at ? a.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : hourLabel(a.getHours())}`,
-                    )
-                    .join(" and ")}
+                  {alerts.map((a) => `${fmtDay(a)}, ${e.at ? timeLabel(a) : hourLabel(a.getHours())}`).join(" and ")}
                 </TooltipContent>
               </Tooltip>
             </>
