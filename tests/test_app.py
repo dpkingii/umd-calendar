@@ -239,15 +239,18 @@ def test_feed_date_only_game_reminder(client):
     assert triggers(g) == [timedelta(days=-1, hours=8)]
 
 
-def test_feed_survives_games_failure(client, monkeypatch):
+def test_feed_errors_when_games_fail(client, monkeypatch):
+    # An error makes calendar apps keep their last copy instead of deleting every game.
     def fail():
         raise HTTPException(502, "down")
 
     monkeypatch.setattr(app_module, "get_games", fail)
     resp = client.get("/api/feed.ics", params={"sports": "mbb"})
-    assert resp.status_code == 200 and len(vevents(resp)) == 27
-    assert resp.headers["cache-control"] == "public, s-maxage=600"
-    assert client.get("/api/feed.ics").headers["cache-control"] == "public, s-maxage=86400"
+    assert resp.status_code == 503
+    assert resp.headers["cache-control"] == "no-store"
+    ok = client.get("/api/feed.ics")
+    assert ok.status_code == 200 and len(vevents(ok)) == 27
+    assert ok.headers["cache-control"] == "public, s-maxage=86400"
 
 
 def test_feed_reads_cached_games_json_on_vercel(client, monkeypatch):
@@ -262,7 +265,7 @@ def test_feed_reads_cached_games_json_on_vercel(client, monkeypatch):
     assert len(games_in(client.get("/api/feed.ics", params={"sports": "mbb"}))) == 2
 
 
-def test_feed_without_games_when_games_json_malformed(client, monkeypatch):
+def test_feed_errors_when_games_json_malformed(client, monkeypatch):
     events = client.get("/api/events.json").json()
     monkeypatch.setenv("VERCEL", "1")
     monkeypatch.setattr(app_module, "get_games", lambda: pytest.fail("fetched games inline"))
@@ -271,7 +274,5 @@ def test_feed_without_games_when_games_json_malformed(client, monkeypatch):
         lambda url, **kw: FakeResponse([{"nope": 1}] if url.endswith("games.json") else events),
     )
     resp = client.get("/api/feed.ics", params={"sports": "mbb"})
-    assert resp.status_code == 200
-    assert len(vevents(resp)) == 27
-    assert len(games_in(resp)) == 0
-    assert resp.headers["cache-control"] == "public, s-maxage=600"
+    assert resp.status_code == 503
+    assert resp.headers["cache-control"] == "no-store"

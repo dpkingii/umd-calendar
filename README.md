@@ -15,7 +15,7 @@ The API scrapes the [UMD Academic Catalog semester calendar](https://academiccat
 - `/api/events.json` the parsed events
 - `/api/games.json` the games from the [Maryland Athletics](https://umterps.com) calendars (cached for a day)
 
-Each sport's Athletics file covers the current season only.
+Each sport's Athletics file covers the current season only. If games can't be loaded, a feed with `sports` returns 503 so calendar apps keep their last copy.
 
 ## Feed parameters
 

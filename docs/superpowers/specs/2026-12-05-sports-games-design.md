@@ -20,7 +20,7 @@ Students should be able to add Maryland games to the same calendar feed as their
 ## Anti-goals (a failure even if it works)
 
 - Changing the feed of anyone who already subscribed. With no sports picked, the feed must be byte-for-byte what it is today, apart from the timestamp.
-- Breaking the academic calendar when the Athletics site is down or changes format.
+- Breaking the academic calendar when the Athletics site is down or changes format. For feeds without sports, nothing changes. For feeds with sports, a temporary error is better than a feed that deletes every game from the student's calendar.
 
 ## Approaches
 
@@ -72,7 +72,7 @@ These are the sports students most often attend. Others (baseball 1, field hocke
 - **`/api/feed.ics` gets two parameters:**
   - `sports`: comma-separated keys. The default is empty, so there are no games and existing feeds are unchanged. An unknown key returns 422, like `cats`.
   - `away`: `1` includes away games. The default is home only.
-  - On Vercel, the feed reads `games.json` through the CDN, the same way it already reads `events.json`. If that fails, the feed is still served without games and doesn't error.
+  - On Vercel, the feed reads `games.json` through the CDN, the same way it already reads `events.json`. If that fails, the feed returns 503 with `Cache-Control: no-store`, so calendar apps keep their last copy instead of deleting every game. Feeds without `sports` never read games, so the academic calendar is unaffected.
 - **Game events in the `.ics`:**
   - `UID` is the Athletics UID, so a time change updates the same event instead of adding a duplicate.
   - The summary is `Terps: <title>`. Timed games use UTC `DTSTART`/`DTEND`, and date-only games stay all-day.

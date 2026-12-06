@@ -166,17 +166,16 @@ def feed(
     ]
     wanted_sports = parse_set(sports, tuple(SPORTS), "sport")
     selected_games = []
-    games_failed = False
     if wanted_sports:
         try:
             all_games = get_feed_games(str(request.base_url))
         except HTTPException:
-            all_games = []
-            games_failed = True
+            # A feed without its games makes calendar apps delete them; an error keeps their last copy.
+            raise HTTPException(503, "games are unavailable, try again later", headers={"Cache-Control": "no-store"})
         selected_games = [g for g in all_games if g.sport in wanted_sports and (g.home or away)]
     return Response(
         build_ics(selected, alert_days, hour, selected_games),
         media_type="text/calendar",
-        headers={"Cache-Control": f"public, s-maxage={600 if games_failed else 86400}"},
+        headers={"Cache-Control": "public, s-maxage=86400"},
     )
 
