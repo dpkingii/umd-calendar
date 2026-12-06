@@ -1,25 +1,33 @@
-from datetime import timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from icalendar import Calendar
 
 import app as app_module
+from athletics import parse_games
 from scrape import parse_calendar
 
 HTML = (Path(__file__).parent / "catalog_fixture.html").read_text()
+ATHLETICS = (Path(__file__).parent / "athletics_fixture.ics").read_text()
 
 
 @pytest.fixture
 def client(monkeypatch):
     events = parse_calendar(HTML)
     monkeypatch.setattr(app_module, "get_events", lambda: events)
+    monkeypatch.setattr(app_module, "get_games", lambda: parse_games(ATHLETICS, "mbb"))
     return TestClient(app_module.app)
 
 
 def vevents(resp):
     return list(Calendar.from_ical(resp.content).walk("VEVENT"))
+
+
+def games_in(resp):
+    return [e for e in vevents(resp) if str(e.get("categories").cats[0]) == "game"]
 
 
 def triggers(event):
@@ -176,3 +184,95 @@ def test_events_json(client):
         "end": "2026-10-13",
         "category": "break",
     } in rows
+
+
+def test_games_json(client):
+    rows = client.get("/api/games.json").json()
+    assert len(rows) == 4
+    assert rows[0]["start"] == "2026-10-18T19:00:00Z" and rows[3]["start"] == "2027-03-03"
+    assert client.get("/api/games.json").headers["cache-control"] == "public, s-maxage=86400"
+
+
+def test_feed_without_sports_never_fetches_games(client, monkeypatch):
+    monkeypatch.setattr(app_module, "get_games", lambda: pytest.fail("fetched games without sports"))
+    resp = client.get("/api/feed.ics")
+    assert len(vevents(resp)) == 27 and games_in(resp) == []
+
+
+def test_feed_home_games_by_default(client):
+    resp = client.get("/api/feed.ics", params={"sports": "mbb"})
+    assert [str(e.get("summary")) for e in games_in(resp)] == [
+        "Terps: Men's Basketball vs West Virginia (Exh.)",
+        "Terps: Men's Basketball vs Northwestern - Black Out / Senior Night",
+        "Terps: Men's Basketball vs Big Ten Tournament",
+    ]
+
+
+def test_feed_away_games(client):
+    assert len(games_in(client.get("/api/feed.ics", params={"sports": "mbb", "away": 1}))) == 4
+
+
+def test_feed_unselected_sport_has_no_games(client):
+    assert games_in(client.get("/api/feed.ics", params={"sports": "football"})) == []
+
+
+def test_feed_unknown_sport_rejected(client):
+    assert client.get("/api/feed.ics", params={"sports": "curling"}).status_code == 422
+
+
+def test_feed_timed_game(client):
+    g = games_in(client.get("/api/feed.ics", params={"sports": "mbb", "alerts": "7,1,0"}))[0]
+    assert g.get("dtstart").dt == datetime(2026, 10, 18, 19, 0, tzinfo=timezone.utc)
+    assert g.get("dtend").dt == datetime(2026, 10, 18, 21, 0, tzinfo=timezone.utc)
+    assert str(g.get("location")) == "College Park, MD"
+    assert "Tickets: https://umterps.evenue.net/event/MB26/MB01" in str(g.get("description"))
+    assert triggers(g) == [timedelta(days=-7), timedelta(days=-1), timedelta(hours=-2)]
+
+
+def test_feed_game_uses_athletics_uid(client):
+    g = games_in(client.get("/api/feed.ics", params={"sports": "mbb"}))[0]
+    assert str(g.get("uid")) == "vcal_22397-admin.umterps.com"
+
+
+def test_feed_date_only_game_reminder(client):
+    g = games_in(client.get("/api/feed.ics", params={"sports": "mbb", "alerts": "1", "hour": 8}))[-1]
+    assert (g.get("dtstart").dt, g.get("dtend").dt) == (date(2027, 3, 3), date(2027, 3, 7))
+    assert triggers(g) == [timedelta(days=-1, hours=8)]
+
+
+def test_feed_survives_games_failure(client, monkeypatch):
+    def fail():
+        raise HTTPException(502, "down")
+
+    monkeypatch.setattr(app_module, "get_games", fail)
+    resp = client.get("/api/feed.ics", params={"sports": "mbb"})
+    assert resp.status_code == 200 and len(vevents(resp)) == 27
+    assert resp.headers["cache-control"] == "public, s-maxage=600"
+    assert client.get("/api/feed.ics").headers["cache-control"] == "public, s-maxage=86400"
+
+
+def test_feed_reads_cached_games_json_on_vercel(client, monkeypatch):
+    rows = client.get("/api/games.json").json()
+    events = client.get("/api/events.json").json()
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr(app_module, "get_games", lambda: pytest.fail("fetched games instead of reading games.json"))
+    monkeypatch.setattr(
+        app_module.requests, "get",
+        lambda url, **kw: FakeResponse(rows if url.endswith("games.json") else events),
+    )
+    assert len(games_in(client.get("/api/feed.ics", params={"sports": "mbb"}))) == 3
+
+
+def test_feed_without_games_when_games_json_malformed(client, monkeypatch):
+    events = client.get("/api/events.json").json()
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setattr(app_module, "get_games", lambda: pytest.fail("fetched games inline"))
+    monkeypatch.setattr(
+        app_module.requests, "get",
+        lambda url, **kw: FakeResponse([{"nope": 1}] if url.endswith("games.json") else events),
+    )
+    resp = client.get("/api/feed.ics", params={"sports": "mbb"})
+    assert resp.status_code == 200
+    assert len(vevents(resp)) == 27
+    assert len(games_in(resp)) == 0
+    assert resp.headers["cache-control"] == "public, s-maxage=600"

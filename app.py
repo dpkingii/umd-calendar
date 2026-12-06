@@ -7,6 +7,7 @@ from typing import Literal
 import requests
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 
+from athletics import SPORTS, Game, fetch_games, game_from_json
 from build_ics import build_ics
 from scrape import CATEGORIES, Event, fetch_events
 
@@ -16,6 +17,7 @@ SUB_PATTERN = re.compile(r"[A-Za-z0-9-]{8,40}")
 
 app = FastAPI()
 _cache: tuple[float, list[Event]] | None = None
+_games_cache: tuple[float, list[Game]] | None = None
 
 
 def get_events() -> list[Event]:
@@ -42,6 +44,27 @@ def get_feed_events(base_url: str) -> list[Event]:
         except requests.RequestException:
             pass
     return get_events()
+
+
+def get_games() -> list[Game]:
+    global _games_cache
+    if _games_cache is None or time.time() - _games_cache[0] > CACHE_SECONDS:
+        try:
+            _games_cache = (time.time(), fetch_games())
+        except requests.RequestException:
+            raise HTTPException(502, "could not fetch the athletics calendar")
+    return _games_cache[1]
+
+
+def get_feed_games(base_url: str) -> list[Game]:
+    if os.environ.get("VERCEL"):
+        try:
+            resp = requests.get(f"{base_url}api/games.json", timeout=5)
+            resp.raise_for_status()
+            return [game_from_json(g) for g in resp.json()]
+        except (requests.RequestException, ValueError, KeyError):
+            raise HTTPException(502, "could not read the games list")
+    return get_games()
 
 
 def parse_set(raw: str, allowed: tuple[str, ...], name: str) -> set[str]:
@@ -115,6 +138,12 @@ def events(response: Response) -> list[Event]:
     return get_events()
 
 
+@app.get("/api/games.json")
+def games(response: Response) -> list[Game]:
+    response.headers["Cache-Control"] = "public, s-maxage=86400"
+    return get_games()
+
+
 @app.get("/api/feed.ics")
 def feed(
     request: Request,
@@ -123,6 +152,8 @@ def feed(
     cats: str = ",".join(CATEGORIES),
     terms: str = ",".join(TERMS),
     sub: str = "",
+    sports: str = "",
+    away: bool = False,
 ) -> Response:
     record_hit(sub)
     alert_days = parse_alerts(alerts)
@@ -133,9 +164,19 @@ def feed(
         for e in get_feed_events(str(request.base_url))
         if e.category in wanted_cats and e.term.split()[0].lower() in wanted_terms
     ]
+    wanted_sports = parse_set(sports, tuple(SPORTS), "sport")
+    selected_games = []
+    games_failed = False
+    if wanted_sports:
+        try:
+            all_games = get_feed_games(str(request.base_url))
+        except HTTPException:
+            all_games = []
+            games_failed = True
+        selected_games = [g for g in all_games if g.sport in wanted_sports and (g.home or away)]
     return Response(
-        build_ics(selected, alert_days, hour),
+        build_ics(selected, alert_days, hour, selected_games),
         media_type="text/calendar",
-        headers={"Cache-Control": "public, s-maxage=86400"},
+        headers={"Cache-Control": f"public, s-maxage={600 if games_failed else 86400}"},
     )
 

@@ -1,0 +1,37 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SIDEARM Sports//NONSGML SIDEARM//EN
+X-WR-CALNAME:Men's Basketball - admin.umterps.com
+BEGIN:VEVENT
+UID:vcal_22397-admin.umterps.com
+DTSTART:20261018T190000Z
+DTEND:20261018T210000Z
+LOCATION:College Park\, MD
+SUMMARY:[W] Maryland Men's Basketball vs West Virginia (Exh.)
+DESCRIPTION:[W] Maryland Men's Basketball vs West Virginia (Exh.)\nW 90-81 (OT)\nTV: B1G+\nStreaming Video: https://www.bigtenplus.com/live/2257677\nTickets: https://umterps.evenue.net/event/MB26/MB01\n
+END:VEVENT
+BEGIN:VEVENT
+UID:vcal_22520-admin.umterps.com
+DTSTART:20270110T170000Z
+DTEND:20270110T190000Z
+LOCATION:Ann Arbor\, MI
+SUMMARY:Maryland Men's Basketball at Michigan
+DESCRIPTION:Maryland Men's Basketball at Michigan\nRadio: Maryland Sports Radio Network\nStreaming Audio: https://live.amperwave.net/direct/terps\n
+END:VEVENT
+BEGIN:VEVENT
+UID:vcal_22521-admin.umterps.com
+DTSTART:20270214T230000Z
+DTEND:20270215T010000Z
+LOCATION:College Park\, MD
+SUMMARY:Maryland Men's Basketball vs Northwestern - Black Out / Senior Night
+DESCRIPTION:Maryland Men's Basketball vs Northwestern - Black Out / Senior Night\n
+END:VEVENT
+BEGIN:VEVENT
+UID:vcal_22399-admin.umterps.com
+DTSTART;VALUE=DATE:20270303
+DTEND;VALUE=DATE:20270307
+LOCATION:Las Vegas\, NV\, T-Mobile Arena
+SUMMARY:Maryland Men's Basketball vs Big Ten Tournament
+DESCRIPTION:Maryland Men's Basketball vs Big Ten Tournament\n
+END:VEVENT
+END:VCALENDAR

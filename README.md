@@ -13,6 +13,9 @@ The API scrapes the [UMD Academic Catalog semester calendar](https://academiccat
 
 - `/api/feed.ics` an RFC 5545 feed built from query params
 - `/api/events.json` the parsed events
+- `/api/games.json` the games from the [Maryland Athletics](https://umterps.com) calendars (cached for a day)
+
+Each sport's Athletics file covers the current season only.
 
 ## Feed parameters
 
@@ -22,6 +25,8 @@ The API scrapes the [UMD Academic Catalog semester calendar](https://academiccat
 | `hour` | `9` | hour of day (0-23) the reminder fires |
 | `cats` | all | `break,finals,classes,other` |
 | `terms` | all | `fall,winter,spring,summer` |
+| `sports` | none | games to include: `football,mbb,wbb,mlax,wlax,msoc,wsoc,vb` |
+| `away` | `0` | `1` also includes away games, otherwise home games only |
 | `sub` | none | random per-browser ID the site adds, used only to count active subscribers |
 
 Example: `/api/feed.ics?alerts=14,3,0&hour=8&cats=break,finals`

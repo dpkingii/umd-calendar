@@ -15,9 +15,11 @@ import {
   fmtDay,
   parseSettings,
   toEvents,
+  toGames,
   toParams,
   upcoming,
   type ApiEvent,
+  type ApiGame,
   type CalEvent,
   type Settings,
 } from "@/lib/calendar";
@@ -40,6 +42,10 @@ const FAQ = [
   [
     "Does it update automatically?",
     "Yes. The feed is rebuilt from the UMD Academic Catalog daily, and your calendar app re-checks it periodically. Google Calendar can take a day or more to show a change.",
+  ],
+  [
+    "Where do game times come from?",
+    "From the Maryland Athletics schedule, checked daily. A game without a set time shows as an all-day event until Athletics announces one, then the time updates in your calendar.",
   ],
   [
     "Can I change my reminders later?",
@@ -108,6 +114,7 @@ export default function Home() {
   );
   const [edited, setEdited] = useState<Settings | null>(null);
   const [events, setEvents] = useState<CalEvent[] | null>(null);
+  const [games, setGames] = useState<CalEvent[]>([]);
   const [failed, setFailed] = useState(false);
   const [subscribers, setSubscribers] = useState<number | null>(null);
 
@@ -119,6 +126,10 @@ export default function Home() {
       .then((r) => (r.ok ? (r.json() as Promise<ApiEvent[]>) : Promise.reject()))
       .then((data) => setEvents(toEvents(data)))
       .catch(() => setFailed(true));
+    fetch("/api/games.json")
+      .then((r) => (r.ok ? (r.json() as Promise<ApiGame[]>) : Promise.reject()))
+      .then((data) => setGames(toGames(data)))
+      .catch(() => {});
     fetch("/api/stats")
       .then((r) => r.json() as Promise<{ subscribers: number | null }>)
       .then((s) => setSubscribers(s.subscribers))
@@ -130,7 +141,7 @@ export default function Home() {
   }, [edited]);
 
   const links = useMemo(() => (ready ? feedLinks(window.location.origin, settings) : null), [ready, settings]);
-  const rows = useMemo(() => (now && events ? upcoming(events, settings, now) : []), [events, settings, now]);
+  const rows = useMemo(() => (now && events ? upcoming([...events, ...games], settings, now) : []), [events, games, settings, now]);
   const next = rows.find((e) => e.category === "break" || e.category === "finals") ?? rows[0];
 
   return (
@@ -215,6 +226,10 @@ export default function Home() {
                   {label}
                 </li>
               ))}
+              <li className="flex items-center gap-2">
+                <span className={cn("size-2.5", DOT.game)} aria-hidden />
+                Games
+              </li>
             </ul>
           </div>
           <div>

@@ -6,7 +6,7 @@ import { CheckIcon, CopyIcon, InfoIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { CATS, LEADS, TERMS, trackClick, type Settings } from "@/lib/calendar";
+import { CATS, LEADS, SPORTS, TERMS, trackClick, type Settings } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
 
 type Links = { url: string; apple: string; google: string };
@@ -117,6 +117,17 @@ export function Customize({ settings, onChange }: { settings: Settings; onChange
     <div className="space-y-5">
       <Group title="Events">
         <Chips options={CATS} value={settings.cats} onChange={(cats) => onChange({ ...settings, cats })} />
+      </Group>
+      <Group
+        title="Games"
+        info="Game times come from the Maryland Athletics schedule. Home games only unless you include away games."
+      >
+        <Chips options={SPORTS} value={settings.sports} onChange={(sports) => onChange({ ...settings, sports })} />
+        <Chips
+          options={[["away", "Include away games"]]}
+          value={settings.away ? ["away"] : []}
+          onChange={(v) => onChange({ ...settings, away: v.length > 0 })}
+        />
       </Group>
       <Group title="Terms">
         <Chips options={TERMS} value={settings.terms} onChange={(terms) => onChange({ ...settings, terms })} />
